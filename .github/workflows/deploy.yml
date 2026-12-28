@@ -1,0 +1,23 @@
+- name: Prepare static site
+    run: |
+      mkdir -p dist
+      if [ -f "quality_hub_erp_mini.html" ]; then
+        cp quality_hub_erp_mini.html dist/index.html
+      elif [ -f "index.html" ]; then
+        cp index.html dist/index.html
+      fi
+
+  # 3. Konfigurasi GitHub Pages
+  - name: Setup Pages
+    uses: actions/configure-pages@v5
+
+  # 4. Unggah artifact folder dist
+  - name: Upload artifact
+    uses: actions/upload-pages-artifact@v3
+    with:
+      path: ./dist
+
+  # 5. Publikasikan ke GitHub Pages
+  - name: Deploy to GitHub Pages
+    id: deployment
+    uses: actions/deploy-pages@v4
