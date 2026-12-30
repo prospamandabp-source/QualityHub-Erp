@@ -247,7 +247,18 @@
                             <button onclick="openRestockModal()" class="px-4 py-2.5 bg-emerald-600 text-white text-sm font-medium rounded-xl">+ Stok Masuk</button>
                         </div>
                     </div>
-                    <!-- Product Table Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3"><h3 class="font-bold">Program Promo</h3>
+<form onsubmit="handlePromoSubmit(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+<div><label class="block text-xs font-semibold text-slate-700 mb-1">Nama Promo</label><input type="text" id="promo-name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" required></div><div><label class="block text-xs font-semibold text-slate-700 mb-1">Produk</label><select id="promo-product" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></select></div>
+<div><label class="block text-xs font-semibold text-slate-700 mb-1">Berlaku di</label><select id="promo-scope" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"><option value="semua">Semua penjualan</option><option value="online">Marketplace saja</option><option value="kasir">Kasir / kios saja</option></select></div>
+<div><label class="block text-xs font-semibold text-slate-700 mb-1">Jenis</label><select id="promo-type" onchange="togglePromoType()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"><option value="harga">Harga promo</option><option value="bonus">Beli X gratis Y</option></select></div>
+<div id=promo-price-wrapper><label class="block text-xs font-semibold text-slate-700 mb-1">Harga Promo / pcs</label><input type="number" id="promo-price" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" min="0"></div>
+<div id="promo-bonus-wrapper" class="hidden"><div class="grid grid-cols-2 gap-2"><div><label class="block text-xs font-semibold text-slate-700 mb-1">Beli (pcs)</label><input type="number" id="promo-buy" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" min="0"></div><div><label class="block text-xs font-semibold text-slate-700 mb-1">Gratis (pcs)</label><input type="number" id="promo-free" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" min="0"></div></div></div>
+<div><label class="block text-xs font-semibold text-slate-700 mb-1">Mulai (kosong = hari ini)</label><input type="date" id="promo-start" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" ></div><div><label class="block text-xs font-semibold text-slate-700 mb-1">Selesai (opsional)</label><input type="date" id="promo-end" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" ></div>
+<button class="py-2.5 bg-emerald-600 text-white text-sm font-semibold rounded-xl">Simpan Promo</button></form>
+<div id="promo-list" class="space-y-2"></div></div>
+
+<!-- Product Table Card -->
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
@@ -390,10 +401,11 @@
                                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Status Pembayaran</label>
                                         <select id="sale-status" onchange="toggleDueDateField()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
                                             <option value="Lunas">Lunas</option>
-                                            <option value="Tempo">Tempo (Piutang)</option>
+                                            <option value="Tempo">Tempo / Menunggu Dana Cair</option>
                                         </select>
                                     </div>
-                                    <div id="due-date-wrapper" class="hidden">
+                                    <p id="sale-promo-info" class="text-xs font-semibold text-emerald-600"></p>
+<div id="due-date-wrapper" class="hidden">
                                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jatuh Tempo</label>
                                         <input type="date" id="sale-due-date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
                                     </div>
@@ -906,7 +918,7 @@
                         <option value="net">Laba Bersih (dikurangi admin & operasional)</option>
                         <option value="gross">Dari Laba Kotor (Omzet - HPP)</option>
                     </select>
-                </div><div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Produk Batch</label><select id="scheme-product" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" ></select></div><div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Jumlah Modal (Box)</label><input type="number" id="scheme-batch" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" min="0" required></div><div><label class="block text-xs font-semibold text-slate-700 mb-1.5">HPP Batch/pcs (Rp)</label><input type="number" id="scheme-hpp" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" min="0" step="any" required></div></div><div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Mulai Batch</label><input type="date" id="scheme-start" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" required></div><div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Alokasi Biaya Operasional ke Batch</label><select id="scheme-ops" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" ><option value="omzet">Proporsional omzet (disarankan)</option><option value="qty">Proporsional jumlah pcs</option><option value="all">Seluruh biaya operasional</option></select></div>
+                </div><div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Produk Batch</label><select id="scheme-product" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" ></select></div><div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Jumlah Modal (Box)</label><input type="number" id="scheme-batch" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" min="0" required></div><div><label class="block text-xs font-semibold text-slate-700 mb-1.5">HPP Batch/pcs (Rp)</label><input type="number" id="scheme-hpp" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" min="0" step="any" required></div></div><div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Mulai Batch</label><input type="date" id="scheme-start" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" required></div><div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Alokasi Biaya Operasional ke Batch</label><select id="scheme-ops" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" ><option value="omzet">Proporsional omzet (disarankan)</option><option value="qty">Proporsional jumlah pcs</option><option value="all">Seluruh biaya operasional</option></select></div><div><label class="block text-xs font-semibold text-slate-700 mb-1">Bagi Hasil Pesanan Marketplace</label><select id="scheme-pending" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"><option value="no">Dihitung setelah dana cair (disarankan)</option><option value="yes">Dihitung sejak barang dikirim</option></select></div>
                 <div class="flex gap-3 pt-2">
                     <button type="button" onclick="closeSchemeModal()" class="flex-1 py-2.5 border border-slate-300 text-slate-700 font-medium rounded-xl hover:bg-slate-50 text-sm">Batal</button>
                     <button type="submit" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm">Simpan Skema</button>
@@ -928,6 +940,18 @@
 <div class="bg-white rounded-2xl w-full max-w-xs p-4 max-h-[90vh] overflow-y-auto"><div id="receipt-slot"><div id="receipt"></div></div>
 <div class="flex gap-2 mt-3"><button onclick="closeModal('receiptModal')" class="flex-1 py-2.5 border border-slate-300 rounded-xl text-sm">Tutup</button>
 <button onclick="printReceipt()" class="flex-1 py-2.5 bg-emerald-600 text-white font-semibold rounded-xl text-sm">Cetak Struk</button></div></div></div>
+
+    <div id="cairModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+<div class="bg-white rounded-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto"><h3 class="text-lg font-bold">Dana Cair</h3>
+<p id="cair-title" class="text-xs text-emerald-600"></p><p id="cair-info" class="text-xs text-slate-500 mb-3"></p>
+<form onsubmit="handleCairSubmit(event)" class="space-y-3"><input type="hidden" id="cair-id">
+<div><label class="block text-xs font-semibold text-slate-700 mb-1">Biaya Affiliate (Rp)</label><input type="number" id="cair-affiliate" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" min="0" oninput="updateCair()"></div>
+<div><label class="block text-xs font-semibold text-slate-700 mb-1">Biaya Program: gratis ongkir, cashback (Rp)</label><input type="number" id="cair-program" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" min="0" oninput="updateCair()"></div>
+<div><label class="block text-xs font-semibold text-slate-700 mb-1">Potongan Lain (Rp)</label><input type="number" id="cair-other" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" min="0" oninput="updateCair()"></div>
+<p class="text-sm">Dana yang diterima: <strong id="cair-net" class="text-emerald-600"></strong></p>
+<p class="text-[11px] text-slate-500">Cocokkan dengan rincian di marketplace sebelum menyimpan.</p>
+<div class="flex gap-3"><button type="button" onclick="closeModal('cairModal')" class="flex-1 py-2.5 border border-slate-300 rounded-xl text-sm">Batal</button>
+<button class="flex-1 py-2.5 bg-emerald-600 text-white font-semibold rounded-xl text-sm">Simpan</button></div></form></div></div>
 
     <script>
 // ===== DATA =====
@@ -1030,7 +1054,7 @@ function computeInvestor(s) {
     const sc = s.investorScheme;
     const product = s.products.find(p => p.id === sc.productId);
     const batchPcs = sc.batchBox * (product ? product.pcsPerBox : 0);
-    const rows = s.sales.filter(x => x.productId === sc.productId && x.date >= sc.startDate).slice().reverse()
+    const rows = s.sales.filter(x => x.productId === sc.productId && x.date >= sc.startDate && (sc.countPending || !isPendingMarket(x))).slice().reverse()
         .sort((a, b) => a.date.localeCompare(b.date));
     let sold = 0, omzet = 0, hpp = 0, admin = 0, endDate = '';
     for (const x of rows) {
@@ -1044,7 +1068,7 @@ function computeInvestor(s) {
         if (sold >= batchPcs) endDate = x.date;
     }
     const inPeriod = d => d >= sc.startDate && (!endDate || d <= endDate);
-    const allSales = s.sales.filter(x => inPeriod(x.date));
+    const allSales = s.sales.filter(x => inPeriod(x.date) && (sc.countPending || !isPendingMarket(x)));
     const opsPeriod = sum(s.expenses.filter(e => inPeriod(e.date)), e => e.amount);
     let share = 1;
     if (sc.opsMethod === 'omzet') { const t = sum(allSales, x => x.omzet); share = t ? omzet / t : 0; }
@@ -1109,7 +1133,7 @@ function switchTab(tabId) {
 }
 
 function renderAll() {
-    renderPos(); renderDashboard(); renderInventory(); renderPurchases(); renderOpnameLogs(); populateProductSelects();
+    renderPromos(); renderPos(); renderDashboard(); renderInventory(); renderPurchases(); renderOpnameLogs(); populateProductSelects();
     renderSalesTable(); updateSalePreview(); renderDebts(); renderFinance();
     if (window.lucide) lucide.createIcons();
 }
@@ -1117,14 +1141,15 @@ function renderAll() {
 // ===== DASHBOARD =====
 function renderDashboard() {
     const t = computeTotals(state);
-    const open = state.sales.filter(s => receivableOf(s) > 0);
+    const open = state.sales.filter(s => receivableOf(s) > 0 && !isPendingMarket(s));
+    const pending = state.sales.filter(isPendingMarket);
     $('kpi-aset-stok').textContent = formatRupiah(t.persediaan);
     $('kpi-total-pcs').textContent = `${sum(state.products, p => p.stockPcs).toLocaleString('id-ID')} pcs/botol tersedia`;
     $('kpi-omzet').textContent = formatRupiah(t.omzet);
     $('kpi-trx-count').textContent = `${state.sales.length} transaksi tercatat`;
     $('kpi-laba-bersih').textContent = formatRupiah(t.laba);
-    $('kpi-piutang').textContent = formatRupiah(t.piutang);
-    $('kpi-piutang-count').textContent = `${open.length} tagihan kios aktif`;
+    $('kpi-piutang').textContent = formatRupiah(sum(open, receivableOf));
+    $('kpi-piutang-count').textContent = `${open.length} tagihan kios • menunggu cair ${formatRupiah(sum(pending, receivableOf))}`;
     $('dash-sisa-hutang').textContent = formatRupiah(t.hutang);
     $('dash-hutang-alert').textContent = `${state.debts.filter(d => debtRem(d) > 0 && getDaysUntil(d.dueDate) <= 7).length} tagihan jatuh tempo dekat/lewat`;
 
@@ -1299,7 +1324,7 @@ function renderOpnameLogs() {
 
 // ===== PENJUALAN =====
 function populateProductSelects() {
-    ['sale-product', 'restock-product', 'scheme-product'].forEach(id => {
+    ['sale-product', 'restock-product', 'scheme-product', 'promo-product'].forEach(id => {
         const el = $(id), current = el.value;
         el.innerHTML = state.products.map(p => `<option value="${p.id}">${esc(p.name)} (Sisa: ${p.stockPcs} ${esc(p.unitPcsName)})</option>`).join('');
         if (state.products.some(p => p.id === current)) el.value = current;
@@ -1313,17 +1338,23 @@ function saleCalc() {
     if (!p) return null;
     const unit = $('sale-unit').value, qty = num('sale-qty'), fee = num('sale-fee');
     const qtyPcs = unit === 'box' ? qty * p.pcsPerBox : qty;
-    const price = $('sale-channel').value === 'Kios Offline' ? p.priceKios : p.priceMarket;
-    const omzet = qtyPcs * price, hppTotal = qtyPcs * p.hppPerPcs;
-    return { p, unit, qty, fee, qtyPcs, price, omzet, hppTotal, netProfit: omzet - hppTotal - fee };
+    const channel = $('sale-channel').value;
+    const price = promoPrice(p, channel, channel === 'Kios Offline' ? p.priceKios : p.priceMarket);
+    const bonus = promoBonus(p, channel, qtyPcs), outPcs = qtyPcs + bonus;
+    const omzet = qtyPcs * price, hppTotal = outPcs * p.hppPerPcs;
+    return { p, unit, qty, fee, bonus, promo: activePromo(p.id, channel), qtyPcs: outPcs, price, omzet, hppTotal, netProfit: omzet - hppTotal - fee };
 }
 function onChannelChange() {
-    $('sale-fee').value = $('sale-channel').value === 'Kios Offline' ? 0 : 3500;
+    const kios = $('sale-channel').value === 'Kios Offline';
+    $('sale-fee').value = kios ? 0 : 3500;
+    $('sale-status').value = kios ? 'Lunas' : 'Tempo';
+    toggleDueDateField();
     updateSalePreview();
 }
 function updateSalePreview() {
     const c = saleCalc();
     if (!c) return;
+    $('sale-promo-info').textContent = c.promo ? `Promo aktif: ${c.promo.name}${c.bonus ? ` (bonus ${c.bonus} ${c.p.unitPcsName})` : ''}` : '';
     $('preview-price').textContent = formatRupiah(c.price);
     $('preview-omzet').textContent = formatRupiah(c.omzet);
     $('preview-cost').textContent = formatRupiah(c.hppTotal + c.fee);
@@ -1332,21 +1363,23 @@ function updateSalePreview() {
 function handleSaleSubmit(e) {
     e.preventDefault();
     const c = saleCalc();
-    const channel = $('sale-channel').value, status = $('sale-status').value, dueDate = $('sale-due-date').value;
+    const channel = $('sale-channel').value, status = $('sale-status').value;
+    const dueDate = $('sale-due-date').value || (channel === 'Kios Offline' ? '' : todayStr(new Date(Date.now() + 14 * 864e5)));
     const customer = $('sale-customer').value.trim();
     if (!c || !Number.isInteger(c.qty) || c.qty < 1 || c.fee < 0) return fail('Jumlah atau biaya tidak valid.');
     if (c.price <= 0) return fail('Harga jual produk ini belum diisi.');
-    if (status === 'Tempo' && (!customer || !dueDate)) return fail('Penjualan tempo wajib mengisi nama pembeli/kios dan jatuh tempo.');
+    if (status === 'Tempo' && channel === 'Kios Offline' && (!customer || !dueDate)) return fail('Penjualan tempo wajib mengisi nama pembeli/kios dan jatuh tempo.');
     if (c.qtyPcs > c.p.stockPcs) return fail(`Stok tidak cukup! Sisa ${c.p.stockPcs} ${c.p.unitPcsName}.`);
     const id = uid('TRX'), date = todayStr();
     c.p.stockPcs -= c.qtyPcs;
     state.sales.unshift({ id, date, channel, productId: c.p.id, productName: c.p.name,
-        unitLabel: c.unit === 'box' ? `${c.qty} ${c.p.unitBoxName} (${c.qtyPcs} ${c.p.unitPcsName})` : `${c.qty} ${c.p.unitPcsName}`,
+        unitLabel: (c.unit === 'box' ? `${c.qty} ${c.p.unitBoxName} (${c.qtyPcs} ${c.p.unitPcsName})` : `${c.qty} ${c.p.unitPcsName}`) + (c.bonus ? ` + ${c.bonus} bonus` : ''), promo: c.promo ? c.promo.name : '',
         qtyPcs: c.qtyPcs, omzet: c.omzet, hppTotal: c.hppTotal, adminFee: c.fee, netProfit: c.netProfit,
-        status, dueDate: status === 'Tempo' ? dueDate : '', customer: customer || channel, payments: [] });
+        status, dueDate: status === 'Tempo' ? dueDate : '', customer: customer || (status === 'Tempo' ? `${channel} ${id.slice(-6)}` : channel), payments: [] });
     addCash(date, (status === 'Lunas' ? 'Penjualan ' : 'Biaya admin ') + `${channel} (${c.p.name})`, (status === 'Lunas' ? c.omzet : 0) - c.fee, id);
     $('sale-qty').value = 1;
     $('sale-customer').value = '';
+    $('sale-due-date').value = '';
     commit(`Transaksi tersimpan. Stok terpotong ${c.qtyPcs} ${c.p.unitPcsName}.`);
 }
 function renderSalesTable() {
@@ -1360,7 +1393,7 @@ function renderSalesTable() {
             <td class="px-4 py-3 text-right font-semibold text-emerald-600">${formatRupiah(s.netProfit)}</td>
             <td class="px-4 py-3 text-center whitespace-nowrap">
                 <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${lunas ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${lunas ? 'Lunas' : 'Sisa ' + formatRupiah(rem)}</span>
-                <span class="block mt-1 space-x-2">${lunas ? '' : linkBtn(`openReceiveModal('${s.id}')`, 'Terima Bayar', 'emerald')} ${linkBtn(`showReceipt('${s.id}')`, 'Struk', 'indigo')} ${linkBtn(`cancelSale('${s.id}')`, 'Batalkan')}</span>
+                <span class="block mt-1 space-x-2">${lunas ? '' : isPendingMarket(s) ? linkBtn(`openCairModal('${s.id}')`, 'Dana Cair', 'emerald') : linkBtn(`openReceiveModal('${s.id}')`, 'Terima Bayar', 'emerald')} ${linkBtn(`showReceipt('${s.id}')`, 'Struk', 'indigo')} ${linkBtn(`cancelSale('${s.id}')`, 'Batalkan')}</span>
             </td></tr>`;
     }).join('') : empty(5, 'Belum ada transaksi.');
 }
@@ -1564,6 +1597,7 @@ function openSchemeModal() {
     $('scheme-hpp').value = sc.batchHpp;
     $('scheme-start').value = sc.startDate;
     $('scheme-ops').value = sc.opsMethod;
+    $('scheme-pending').value = sc.countPending ? 'yes' : 'no';
     openModal('schemeModal');
 }
 function closeSchemeModal() { closeModal('schemeModal'); }
@@ -1580,7 +1614,7 @@ function handleSchemeSubmit(e) {
         investorPct: Math.max(0, Math.min(100, num('scheme-investor-pct'))),
         calcMode: $('scheme-mode').value, productId: $('scheme-product').value,
         batchBox: Math.max(0, Math.floor(num('scheme-batch'))), batchHpp: Math.max(0, num('scheme-hpp')),
-        startDate: $('scheme-start').value || todayStr(), opsMethod: $('scheme-ops').value
+        startDate: $('scheme-start').value || todayStr(), opsMethod: $('scheme-ops').value, countPending: $('scheme-pending').value === 'yes'
     };
     closeSchemeModal();
     commit('Skema bagi hasil diperbarui.');
@@ -1666,7 +1700,8 @@ function exportFinanceToExcel() {
 let cart = [];
 const notaLines = s => s.notaId ? state.sales.filter(x => x.notaId === s.notaId) : [s];
 const posProduct = id => state.products.find(p => p.id === id);
-const posPrice = p => $('pos-price').value === 'kios' ? p.priceKios : p.priceMarket;
+const posPrice = p => promoPrice(p, 'Kios Offline', $('pos-price').value === 'kios' ? p.priceKios : p.priceMarket);
+const posBonus = i => promoBonus(posProduct(i.id), 'Kios Offline', posPcs(i));
 const posPcs = i => i.unit === 'box' ? i.qty * posProduct(i.id).pcsPerBox : i.qty;
 
 function posTotals() {
@@ -1687,6 +1722,7 @@ function renderPos() {
         const p = posProduct(i.id);
         return `<div class="border-b border-slate-100 pb-2">
             <div class="flex justify-between gap-2"><p class="text-sm font-semibold">${esc(p.name)}</p>${linkBtn(`removeFromCart(${n})`, 'Hapus')}</div>
+            ${posBonus(i) ? `<p class="text-xs text-emerald-600">Bonus ${posBonus(i)} ${esc(p.unitPcsName)}</p>` : ''}
             <div class="flex items-center gap-2 mt-1">
                 <input type="number" min="1" value="${i.qty}" onchange="setCart(${n}, 'qty', this.value)" aria-label="Jumlah" class="w-20 px-2 py-1.5 rounded-lg border border-slate-300 text-sm">
                 <select onchange="setCart(${n}, 'unit', this.value)" aria-label="Satuan" class="px-2 py-1.5 rounded-lg border border-slate-300 text-sm">
@@ -1721,7 +1757,7 @@ function checkout() {
     const method = $('pos-method').value, t = posTotals(), date = todayStr();
     const customer = $('pos-customer').value.trim(), dueDate = $('pos-due').value;
     for (const p of state.products) {
-        const need = sum(cart.filter(i => i.id === p.id), posPcs);
+        const need = sum(cart.filter(i => i.id === p.id), i => posPcs(i) + posBonus(i));
         if (need > p.stockPcs) return fail(`Stok ${p.name} tidak cukup. Sisa ${p.stockPcs} ${p.unitPcsName}.`);
     }
     if (cart.some(i => posPrice(posProduct(i.id)) <= 0)) return fail('Ada produk yang harganya belum diisi.');
@@ -1730,13 +1766,13 @@ function checkout() {
     const notaId = uid('NOTA'), status = method === 'Tempo' ? 'Tempo' : 'Lunas';
     let discLeft = t.diskon;
     const lines = cart.map((i, n) => {
-        const p = posProduct(i.id), qtyPcs = posPcs(i), price = posPrice(p), gross = qtyPcs * price;
+        const p = posProduct(i.id), paidPcs = posPcs(i), bonus = posBonus(i), qtyPcs = paidPcs + bonus, price = posPrice(p), gross = paidPcs * price;
         // Diskon dibagi sebanding nilai barang
         const disc = n === cart.length - 1 ? discLeft : Math.min(discLeft, Math.round(t.diskon * gross / t.subtotal));
         discLeft -= disc;
         const hppTotal = qtyPcs * p.hppPerPcs, omzet = gross - disc;
         return { id: uid('TRX') + n, notaId, date, channel: 'Kios Offline', productId: p.id, productName: p.name,
-            unitLabel: `${i.qty} ${i.unit === 'box' ? p.unitBoxName : p.unitPcsName}`, qtyPcs, price, gross, omzet, hppTotal, adminFee: 0,
+            unitLabel: `${i.qty} ${i.unit === 'box' ? p.unitBoxName : p.unitPcsName}` + (bonus ? ` + ${bonus} bonus` : ''), qtyPcs, price, gross, omzet, hppTotal, adminFee: 0,
             netProfit: omzet - hppTotal, status, method, dueDate: status === 'Tempo' ? dueDate : '', customer: customer || 'Umum', payments: [],
             paid: method === 'Tunai' ? num('pos-paid') : 0 };
     });
@@ -1774,6 +1810,87 @@ function printReceipt() {
     if (!area) { area = document.createElement('div'); area.id = 'print-area'; document.body.appendChild(area); }
     area.innerHTML = `<div id="receipt">${$('receipt').innerHTML}</div>`;
     window.print();
+}
+
+// ===== PROGRAM PROMO =====
+function activePromo(productId, channel) {
+    const today = todayStr(), place = channel === 'Kios Offline' ? 'kasir' : 'online';
+    return (state.promos || []).find(x => x.productId === productId && (x.scope === 'semua' || x.scope === place) && x.start <= today && (!x.end || x.end >= today));
+}
+function promoPrice(p, channel, base) {
+    const x = activePromo(p.id, channel);
+    return x && x.type === 'harga' ? Math.min(base, x.price) : base;
+}
+function promoBonus(p, channel, qtyPcs) {
+    const x = activePromo(p.id, channel);
+    return x && x.type === 'bonus' ? Math.floor(qtyPcs / x.buy) * x.free : 0;
+}
+function togglePromoType() {
+    const bonus = $('promo-type').value === 'bonus';
+    $('promo-price-wrapper').classList.toggle('hidden', bonus);
+    $('promo-bonus-wrapper').classList.toggle('hidden', !bonus);
+}
+function handlePromoSubmit(e) {
+    e.preventDefault();
+    const type = $('promo-type').value;
+    const x = { id: uid('PRM'), name: $('promo-name').value.trim(), productId: $('promo-product').value, type, scope: $('promo-scope').value,
+        price: num('promo-price'), buy: Math.floor(num('promo-buy')), free: Math.floor(num('promo-free')), start: $('promo-start').value || todayStr(), end: $('promo-end').value };
+    if (!x.name) return fail('Isi nama promo.');
+    if (type === 'harga' && x.price <= 0) return fail('Isi harga promo per pcs.');
+    if (type === 'bonus' && (x.buy < 1 || x.free < 1)) return fail('Isi jumlah beli dan gratis.');
+    if (x.end && x.end < x.start) return fail('Tanggal selesai lebih awal dari tanggal mulai.');
+    state.promos = [x, ...(state.promos || [])];
+    e.target.reset();
+    togglePromoType();
+    commit('Promo disimpan.');
+}
+function deletePromo(id) {
+    if (!confirm('Hapus promo ini? Transaksi lama tidak berubah.')) return;
+    state.promos = state.promos.filter(x => x.id !== id);
+    commit('Promo dihapus.');
+}
+function renderPromos() {
+    const today = todayStr();
+    $('promo-list').innerHTML = (state.promos || []).map(x => {
+        const p = state.products.find(v => v.id === x.productId);
+        const status = x.start > today ? 'Belum mulai' : x.end && x.end < today ? 'Berakhir' : 'Aktif';
+        return `<div class="flex justify-between gap-3 p-3 rounded-xl bg-slate-50"><div><p class="text-sm font-semibold">${esc(x.name)} <span class="text-[11px] text-emerald-600">${status}</span></p>
+            <p class="text-xs text-slate-500">${esc(p ? p.name : '-')} • ${x.type === 'harga' ? formatRupiah(x.price) + '/pcs' : `beli ${x.buy} gratis ${x.free}`} • ${{ semua: 'semua penjualan', online: 'marketplace', kasir: 'kasir/kios' }[x.scope]} • ${x.start} s.d. ${x.end || 'seterusnya'}</p></div>${linkBtn(`deletePromo('${x.id}')`, 'Hapus')}</div>`;
+    }).join('') || '<p class="text-xs text-slate-500">Belum ada promo.</p>';
+}
+
+// ===== DANA CAIR MARKETPLACE =====
+const isPendingMarket = s => s.channel !== 'Kios Offline' && receivableOf(s) > 0;
+function cairCalc() {
+    const s = state.sales.find(x => x.id === $('cair-id').value);
+    if (!s) return null;
+    const affiliate = num('cair-affiliate'), program = num('cair-program'), other = num('cair-other');
+    const extra = affiliate + program + other;
+    return { s, affiliate, program, other, extra, net: s.omzet - s.adminFee - extra };
+}
+function openCairModal(id) {
+    $('cair-id').value = id;
+    ['cair-affiliate', 'cair-program', 'cair-other'].forEach(i => $(i).value = '');
+    const s = cairCalc().s;
+    $('cair-title').textContent = `${s.channel} • ${s.customer} • ${s.productName}`;
+    $('cair-info').textContent = `Omzet ${formatRupiah(s.omzet)}, admin saat input ${formatRupiah(s.adminFee)}`;
+    updateCair();
+    openModal('cairModal');
+}
+function updateCair() { const c = cairCalc(); if (c) $('cair-net').textContent = formatRupiah(c.net); }
+function handleCairSubmit(e) {
+    e.preventDefault();
+    const c = cairCalc();
+    if (!c || !isPendingMarket(c.s)) return fail('Pesanan ini sudah cair atau sudah dibatalkan.');
+    if ([c.affiliate, c.program, c.other].some(v => v < 0)) return fail('Potongan tidak boleh negatif.');
+    const s = c.s, date = todayStr(), amount = receivableOf(s);
+    s.payments.push({ date, amount });
+    addCash(date, `Dana cair ${s.channel} - ${s.customer}`, amount, s.id);
+    addCash(date, `Potongan affiliate/program - ${s.customer}`, -c.extra, s.id);
+    // Potongan menempel ke pesanan sehingga laba dan bagi hasil ikut benar
+    Object.assign(s, { affiliate: c.affiliate, programFee: c.program, otherFee: c.other, adminFee: s.adminFee + c.extra, netProfit: s.netProfit - c.extra, status: 'Lunas', paidDate: date });
+    closeModal('cairModal');
+    commit(`Dana cair dicatat: ${formatRupiah(c.net)}.`);
 }
 
 window.onload = renderAll;
