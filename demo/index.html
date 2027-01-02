@@ -357,7 +357,8 @@
                                 Form Transaksi Baru
                             </h3>
                             <form id="sales-form" onsubmit="handleSaleSubmit(event)" class="space-y-4">
-                                <div>
+                                <div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Penjualan</label><input type="date" id="sale-date" onchange="updateSalePreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+<div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Channel Penjualan</label>
                                     <select id="sale-channel" onchange="onChannelChange()" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
                                         <option value="Shopee">Shopee</option>
@@ -401,11 +402,11 @@
                                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Status Pembayaran</label>
                                         <select id="sale-status" onchange="toggleDueDateField()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
                                             <option value="Lunas">Lunas</option>
-                                            <option value="Tempo">Tempo / Menunggu Dana Cair</option>
+                                            <option value="Tempo" selected>Tempo / Menunggu Dana Cair</option>
                                         </select>
                                     </div>
                                     <p id="sale-promo-info" class="text-xs font-semibold text-emerald-600"></p>
-<div id="due-date-wrapper" class="hidden">
+<div id="due-date-wrapper">
                                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jatuh Tempo</label>
                                         <input type="date" id="sale-due-date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
                                     </div>
@@ -1133,7 +1134,7 @@ function switchTab(tabId) {
 }
 
 function renderAll() {
-    renderPromos(); renderPos(); renderDashboard(); renderInventory(); renderPurchases(); renderOpnameLogs(); populateProductSelects();
+    $('sale-date').max = todayStr(); if (!$('sale-date').value) $('sale-date').value = todayStr(); toggleDueDateField(); renderPromos(); renderPos(); renderDashboard(); renderInventory(); renderPurchases(); renderOpnameLogs(); populateProductSelects();
     renderSalesTable(); updateSalePreview(); renderDebts(); renderFinance();
     if (window.lucide) lucide.createIcons();
 }
@@ -1344,10 +1345,11 @@ function saleCalc() {
     const unit = $('sale-unit').value, qty = num('sale-qty'), fee = num('sale-fee');
     const qtyPcs = unit === 'box' ? qty * p.pcsPerBox : qty;
     const channel = $('sale-channel').value;
-    const price = promoPrice(p, channel, channel === 'Kios Offline' ? p.priceKios : p.priceMarket);
-    const bonus = promoBonus(p, channel, qtyPcs), outPcs = qtyPcs + bonus;
+    const saleDate = $('sale-date').value || todayStr();
+    const price = promoPrice(p, channel, channel === 'Kios Offline' ? p.priceKios : p.priceMarket, saleDate);
+    const bonus = promoBonus(p, channel, qtyPcs, saleDate), outPcs = qtyPcs + bonus;
     const omzet = qtyPcs * price, hppTotal = outPcs * p.hppPerPcs;
-    return { p, unit, qty, fee, bonus, promo: activePromo(p.id, channel), qtyPcs: outPcs, price, omzet, hppTotal, netProfit: omzet - hppTotal - fee };
+    return { p, unit, qty, fee, bonus, promo: activePromo(p.id, channel, saleDate), qtyPcs: outPcs, price, omzet, hppTotal, netProfit: omzet - hppTotal - fee };
 }
 function onChannelChange() {
     const kios = $('sale-channel').value === 'Kios Offline';
@@ -1369,13 +1371,15 @@ function handleSaleSubmit(e) {
     e.preventDefault();
     const c = saleCalc();
     const channel = $('sale-channel').value, status = $('sale-status').value;
-    const dueDate = $('sale-due-date').value || (channel === 'Kios Offline' ? '' : todayStr(new Date(Date.now() + 14 * 864e5)));
+    const dueDate = $('sale-due-date').value || (channel === 'Kios Offline' ? '' : todayStr(new Date(new Date(($('sale-date').value || todayStr()) + 'T00:00:00').getTime() + 14 * 864e5)));
     const customer = $('sale-customer').value.trim();
     if (!c || !Number.isInteger(c.qty) || c.qty < 1 || c.fee < 0) return fail('Jumlah atau biaya tidak valid.');
     if (c.price <= 0) return fail('Harga jual produk ini belum diisi.');
     if (status === 'Tempo' && channel === 'Kios Offline' && (!customer || !dueDate)) return fail('Penjualan tempo wajib mengisi nama pembeli/kios dan jatuh tempo.');
     if (c.qtyPcs > c.p.stockPcs) return fail(`Stok tidak cukup! Sisa ${c.p.stockPcs} ${c.p.unitPcsName}.`);
-    const id = uid('TRX'), date = todayStr();
+    const id = uid('TRX'), date = $('sale-date').value || todayStr();
+    if (date > todayStr()) return fail('Tanggal penjualan tidak boleh di masa depan.');
+    if (status === 'Tempo' && dueDate < date) return fail('Jatuh tempo lebih awal dari tanggal penjualan.');
     c.p.stockPcs -= c.qtyPcs;
     state.sales.unshift({ id, date, channel, productId: c.p.id, productName: c.p.name,
         unitLabel: (c.unit === 'box' ? `${c.qty} ${c.p.unitBoxName} (${c.qtyPcs} ${c.p.unitPcsName})` : `${c.qty} ${c.p.unitPcsName}`) + (c.bonus ? ` + ${c.bonus} bonus` : ''), promo: c.promo ? c.promo.name : '',
@@ -1385,11 +1389,12 @@ function handleSaleSubmit(e) {
     $('sale-qty').value = 1;
     $('sale-customer').value = '';
     $('sale-due-date').value = '';
+    $('sale-date').value = todayStr();
     commit(`Transaksi tersimpan. Stok terpotong ${c.qtyPcs} ${c.p.unitPcsName}.`);
 }
 function renderSalesTable() {
     $('sales-total-badge').textContent = `${state.sales.length} Transaksi`;
-    $('sales-table-body').innerHTML = state.sales.length ? state.sales.map(s => {
+    $('sales-table-body').innerHTML = state.sales.length ? state.sales.slice().sort((a, b) => b.date.localeCompare(a.date)).map(s => {
         const rem = receivableOf(s), lunas = rem === 0;
         return `<tr class="hover:bg-slate-50">
             <td class="px-4 py-3"><p class="font-semibold">${esc(s.channel)}</p><p class="text-[11px] text-slate-500">${s.date} • ${esc(s.customer)}</p></td>
@@ -1818,16 +1823,16 @@ function printReceipt() {
 }
 
 // ===== PROGRAM PROMO =====
-function activePromo(productId, channel) {
-    const today = todayStr(), place = channel === 'Kios Offline' ? 'kasir' : 'online';
+function activePromo(productId, channel, date) {
+    const today = date || todayStr(), place = channel === 'Kios Offline' ? 'kasir' : 'online';
     return (state.promos || []).find(x => x.productId === productId && (x.scope === 'semua' || x.scope === place) && x.start <= today && (!x.end || x.end >= today));
 }
-function promoPrice(p, channel, base) {
-    const x = activePromo(p.id, channel);
+function promoPrice(p, channel, base, date) {
+    const x = activePromo(p.id, channel, date);
     return x && x.type === 'harga' ? Math.min(base, x.price) : base;
 }
-function promoBonus(p, channel, qtyPcs) {
-    const x = activePromo(p.id, channel);
+function promoBonus(p, channel, qtyPcs, date) {
+    const x = activePromo(p.id, channel, date);
     return x && x.type === 'bonus' ? Math.floor(qtyPcs / x.buy) * x.free : 0;
 }
 function togglePromoType() {
