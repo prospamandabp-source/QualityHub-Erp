@@ -1033,6 +1033,16 @@ const paidOf = s => sum(s.payments || [], p => p.amount);
 const receivableOf = s => s.status === 'Tempo' ? Math.max(0, s.omzet - paidOf(s)) : 0;
 const debtRem = d => Math.max(0, d.totalAmount - d.paidAmount);
 
+// Pesanan marketplace belum cair: admin dipotong dari dana yang ditunggu, bukan dari kas
+const netDue = s => receivableOf(s) - (s.channel !== 'Kios Offline' && receivableOf(s) > 0 && !(s.payments || []).length ? s.adminFee : 0);
+const isFeeEntry = (c, id) => c.ref === id && c.amount < 0 && String(c.desc).startsWith('Biaya admin');
+// Betulkan catatan lama yang sudah terlanjur memotong kas
+function fixPendingFees() {
+    const ids = new Set(state.sales.filter(s => s.channel !== 'Kios Offline' && receivableOf(s) > 0 && !(s.payments || []).length).map(s => s.id));
+    const before = state.cash.length;
+    state.cash = state.cash.filter(c => !(ids.has(c.ref) && isFeeEntry(c, c.ref)));
+    return before !== state.cash.length;
+}
 function computeTotals(s) {
     const omzet = sum(s.sales, x => x.omzet);
     const hpp = sum(s.sales, x => x.hppTotal);
@@ -1040,7 +1050,7 @@ function computeTotals(s) {
     const ops = sum(s.expenses, x => x.amount);
     const adj = sum(s.adjustments, x => x.amount);
     const kas = sum(s.cash, x => x.amount);
-    const piutang = sum(s.sales, receivableOf);
+    const piutang = sum(s.sales, netDue);
     const persediaan = sum(s.products, p => p.stockPcs * p.hppPerPcs);
     const hutang = sum(s.debts, debtRem);
     const modalInvestor = sum(s.capital.filter(c => c.type === 'investor'), c => c.amount);
@@ -1134,6 +1144,7 @@ function switchTab(tabId) {
 }
 
 function renderAll() {
+    if (fixPendingFees()) saveState();
     $('sale-date').max = todayStr(); if (!$('sale-date').value) $('sale-date').value = todayStr(); toggleDueDateField(); renderPromos(); renderPos(); renderDashboard(); renderInventory(); renderPurchases(); renderOpnameLogs(); populateProductSelects();
     renderSalesTable(); updateSalePreview(); renderDebts(); renderFinance();
     if (window.lucide) lucide.createIcons();
@@ -1150,7 +1161,7 @@ function renderDashboard() {
     $('kpi-trx-count').textContent = `${state.sales.length} transaksi tercatat`;
     $('kpi-laba-bersih').textContent = formatRupiah(t.laba);
     $('kpi-piutang').textContent = formatRupiah(sum(open, receivableOf));
-    $('kpi-piutang-count').textContent = `${open.length} tagihan kios • menunggu cair ${formatRupiah(sum(pending, receivableOf))}`;
+    $('kpi-piutang-count').textContent = `${open.length} tagihan kios • menunggu cair ${formatRupiah(sum(pending, netDue))}`;
     $('dash-sisa-hutang').textContent = formatRupiah(t.hutang);
     $('dash-hutang-alert').textContent = `${state.debts.filter(d => debtRem(d) > 0 && getDaysUntil(d.dueDate) <= 7).length} tagihan jatuh tempo dekat/lewat`;
 
@@ -1385,7 +1396,7 @@ function handleSaleSubmit(e) {
         unitLabel: (c.unit === 'box' ? `${c.qty} ${c.p.unitBoxName} (${c.qtyPcs} ${c.p.unitPcsName})` : `${c.qty} ${c.p.unitPcsName}`) + (c.bonus ? ` + ${c.bonus} bonus` : ''), promo: c.promo ? c.promo.name : '',
         qtyPcs: c.qtyPcs, omzet: c.omzet, hppTotal: c.hppTotal, adminFee: c.fee, netProfit: c.netProfit,
         status, dueDate: status === 'Tempo' ? dueDate : '', customer: customer || (status === 'Tempo' ? `${channel} ${id.slice(-6)}` : channel), payments: [] });
-    addCash(date, (status === 'Lunas' ? 'Penjualan ' : 'Biaya admin ') + `${channel} (${c.p.name})`, (status === 'Lunas' ? c.omzet : 0) - c.fee, id);
+    addCash(date, (status === 'Lunas' ? 'Penjualan ' : 'Biaya admin ') + `${channel} (${c.p.name})`, status === 'Lunas' ? c.omzet - c.fee : channel === 'Kios Offline' ? -c.fee : 0, id);
     $('sale-qty').value = 1;
     $('sale-customer').value = '';
     $('sale-due-date').value = '';
@@ -1402,7 +1413,7 @@ function renderSalesTable() {
             <td class="px-4 py-3 text-right">${formatRupiah(s.omzet)}</td>
             <td class="px-4 py-3 text-right font-semibold text-emerald-600">${formatRupiah(s.netProfit)}</td>
             <td class="px-4 py-3 text-center whitespace-nowrap">
-                <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${lunas ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${lunas ? 'Lunas' : 'Sisa ' + formatRupiah(rem)}</span>
+                <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${lunas ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${lunas ? 'Lunas' : (isPendingMarket(s) ? 'Menunggu ' : 'Sisa ') + formatRupiah(netDue(s))}</span>
                 <span class="block mt-1 space-x-2">${lunas ? '' : isPendingMarket(s) ? linkBtn(`openCairModal('${s.id}')`, 'Dana Cair', 'emerald') : linkBtn(`openReceiveModal('${s.id}')`, 'Terima Bayar', 'emerald')} ${linkBtn(`showReceipt('${s.id}')`, 'Struk', 'indigo')} ${linkBtn(`cancelSale('${s.id}')`, 'Batalkan')}</span>
             </td></tr>`;
     }).join('') : empty(5, 'Belum ada transaksi.');
@@ -1700,7 +1711,7 @@ function exportFinanceToExcel() {
         ...state.debts.map(d => [d.creditor, d.desc, d.category, d.date, d.dueDate, d.totalAmount, d.paidAmount, debtRem(d)])], [26, 40, 26, 12, 14, 16, 16, 16]);
 
     add('Piutang', [...head('DAFTAR PIUTANG'), ['KIOS / PEMBELI', 'TGL', 'JATUH TEMPO', 'TOTAL', 'DIBAYAR', 'SISA'],
-        ...state.sales.filter(s => receivableOf(s) > 0).map(s => [s.customer, s.date, s.dueDate, s.omzet, paidOf(s), receivableOf(s)])], [28, 12, 14, 16, 16, 16]);
+        ...state.sales.filter(s => receivableOf(s) > 0).map(s => [s.customer, s.date, s.dueDate, s.omzet, paidOf(s), netDue(s)])], [28, 12, 14, 16, 16, 16]);
 
     XLSX.writeFile(wb, `Laporan_Keuangan_Quality_Hub_${date}.xlsx`);
     showToast('Laporan Excel diunduh (6 sheet).');
@@ -1896,7 +1907,8 @@ function handleCairSubmit(e) {
     const s = c.s, date = todayStr(), amount = receivableOf(s);
     s.payments.push({ date, amount });
     addCash(date, `Dana cair ${s.channel} - ${s.customer}`, amount, s.id);
-    addCash(date, `Potongan affiliate/program - ${s.customer}`, -c.extra, s.id);
+    state.cash = state.cash.filter(x => !isFeeEntry(x, s.id));
+    addCash(date, `Potongan admin/affiliate/program - ${s.customer}`, -(s.adminFee + c.extra), s.id);
     // Potongan menempel ke pesanan sehingga laba dan bagi hasil ikut benar
     Object.assign(s, { affiliate: c.affiliate, programFee: c.program, otherFee: c.other, adminFee: s.adminFee + c.extra, netProfit: s.netProfit - c.extra, status: 'Lunas', paidDate: date });
     closeModal('cairModal');
